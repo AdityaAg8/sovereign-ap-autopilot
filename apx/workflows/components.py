@@ -21,8 +21,8 @@ from apx.common.errors import (
     ConfigError,
     EInvoiceError,
     IngestError,
-    ModelOutputError,
     TrustGateError,
+    UnusableExtractionError,
 )
 from apx.common.fields import InvoiceFields, LineItemFields
 from apx.common.invoice import Invoice, InvoiceKind, InvoiceLine, Party, VatCategory
@@ -120,9 +120,9 @@ def _line(raw: RawLineItem, currency: str, category: VatCategory | None) -> Invo
 class GroundedInvoiceBuilder:
     """`InvoiceBuilder`: the grounded (final) field values plus Extractor A's line items become an
     `Invoice`, matched to the vendor master by supplier TRN. A missing required field is a typed
-    `ModelOutputError`. The document kind and line VAT categories are the values A and B agree on
-    (ADR-0012 §1.4), else None; a missing currency is "XXX". Nothing is guessed: every None or
-    "XXX" becomes an error violation that routes to review."""
+    `UnusableExtractionError`. The document kind and line VAT categories are the values A and B
+    agree on (ADR-0012 §1.4), else None; a missing currency is "XXX". Nothing is guessed: every
+    None or "XXX" becomes an error violation that routes to review."""
 
     def __init__(self, vendors: VendorResolver) -> None:
         self._vendors = vendors
@@ -131,7 +131,8 @@ class GroundedInvoiceBuilder:
         fields = result.grounded
         missing = [name.value for name in _REQUIRED if not _raw(fields, name)]
         if missing:
-            raise ModelOutputError(f"required invoice fields missing: {', '.join(missing)}")
+            names = ", ".join(missing)
+            raise UnusableExtractionError(f"required invoice fields missing: {names}")
         currency = _normalized(fields, FieldName.CURRENCY) or NO_CURRENCY
         resolved = resolve_classification(result.a, result.b)
         type_code = resolved.invoice_type_code
@@ -144,7 +145,7 @@ class GroundedInvoiceBuilder:
                 for name in (FieldName.SUBTOTAL, FieldName.VAT_TOTAL, FieldName.TOTAL)
             }
         except NormalizationError as exc:
-            raise ModelOutputError(f"unreadable date or amount: {exc}") from exc
+            raise UnusableExtractionError(f"unreadable date or amount: {exc}") from exc
         supplier_trn = _normalized(fields, FieldName.SUPPLIER_TRN)
         supplier_name = _raw(fields, FieldName.SUPPLIER_NAME) or ""
         lines_source = result.a if result.a.valid_json else result.b

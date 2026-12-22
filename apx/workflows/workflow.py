@@ -51,6 +51,7 @@ NON_RETRYABLE_ERRORS: Final[Mapping[str, tuple[str, ...]]] = {
         "GpuProbeError",
     ),
     "trust_gate": ("DocumentNotFoundError", "ParsedArtifactIntegrityError", "TrustGateError"),
+    "build_invoice": ("UnusableExtractionError",),
     "fraud": (
         "DocumentNotFoundError",
         "ParsedArtifactIntegrityError",

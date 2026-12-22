@@ -80,6 +80,11 @@ def test_a_stale_recorded_approval_fails_at_once() -> None:
     assert "StaleApprovalError" in NON_RETRYABLE_ERRORS["confirm_review"]
 
 
+def test_an_unusable_extraction_fails_at_once() -> None:
+    """`build_invoice` reads a recorded extraction, so every retry sees the same values."""
+    assert "UnusableExtractionError" in NON_RETRYABLE_ERRORS["build_invoice"]
+
+
 def test_parse_consumers_never_retry_an_integrity_error() -> None:
     for name in ("extract", "trust_gate", "fraud"):
         assert "ParsedArtifactIntegrityError" in NON_RETRYABLE_ERRORS[name]

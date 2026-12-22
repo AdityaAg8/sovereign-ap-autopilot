@@ -96,6 +96,11 @@ class ModelOutputError(ApxError):
     """Model output violated the JSON schema or was otherwise unusable."""
 
 
+class UnusableExtractionError(ModelOutputError):
+    """An extraction lacks a required field or carries an unreadable date or amount. The invoice
+    is built from a recorded result, so a retry would see the same values."""
+
+
 class GroundingError(ApxError):
     """A field could not be linked to parse words (I1)."""
 

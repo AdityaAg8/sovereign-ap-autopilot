@@ -12,7 +12,7 @@ from decimal import Decimal
 import pytest
 from PIL import Image
 
-from apx.common.errors import EInvoiceError, IngestError, ModelOutputError, TrustGateError
+from apx.common.errors import EInvoiceError, IngestError, TrustGateError, UnusableExtractionError
 from apx.common.invoice import Invoice, InvoiceKind, InvoiceLine, Party, VatCategory
 from apx.common.master import BankAccount, BankDetailChange, Vendor
 from apx.common.types import (
@@ -132,12 +132,12 @@ async def test_builder_detects_arabic_and_unknown_vendor() -> None:
 
 @pytest.mark.parametrize("missing", ["invoice_number", "total", "issue_date"])
 async def test_builder_refuses_missing_required_fields(missing: str) -> None:
-    with pytest.raises(ModelOutputError, match=missing):
+    with pytest.raises(UnusableExtractionError, match=missing):
         await GroundedInvoiceBuilder(Resolver()).build(_result(_fields(**{missing: None})), INP)
 
 
 async def test_builder_refuses_unreadable_amounts() -> None:
-    with pytest.raises(ModelOutputError, match="unreadable"):
+    with pytest.raises(UnusableExtractionError, match="unreadable"):
         await GroundedInvoiceBuilder(Resolver()).build(_result(_fields(total="lots")), INP)
 
 
