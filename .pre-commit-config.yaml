@@ -43,7 +43,7 @@ repos:
     hooks:
       - id: gitleaks
 
-  # pre-commit-hooks v5.0.0 (pinned in the uv dev group) run through `uv run python -m`, not the
+  # pre-commit-hooks v6.0.0 (pinned in the uv dev group) run through `uv run python -m`, not the
   # upstream repo's pip-installed .exe shims, which Windows Smart App Control blocks (WinError 4551).
   - repo: local
     hooks:

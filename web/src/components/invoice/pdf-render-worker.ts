@@ -32,6 +32,10 @@ class OffscreenCanvasFactory {
     entry.canvas = null;
     entry.context = null;
   }
+  /** The page canvas itself: opaque, so no alpha channel to composite. */
+  getNoAlphaContext(target: OffscreenCanvas) {
+    return target.getContext("2d", { alpha: false, willReadFrequently: true });
+  }
 }
 
 /** SVG-filter effects (transfer functions, high-contrast page colours) need a DOM to hold the
@@ -99,7 +103,7 @@ async function open(request: Extract<RenderRequest, { type: "open" }>) {
   const timeout = setTimeout(fail, LOAD_TIMEOUT_MS);
   // The bearer token arrives only with this one `open` message (pdf-render-protocol.ts) and goes
   // only to this document's own fetch. There is no `isEvalSupported` to turn off: the pinned
-  // pdf.js (6.3) no longer has that option or the eval-compiled PostScript functions it guarded,
+  // pdf.js (6.5) no longer has that option or the eval-compiled PostScript functions it guarded,
   // and neither of its bundles calls `eval` or `new Function`.
   loadingTask = getDocument({
     url: new URL(request.documentUrl),
