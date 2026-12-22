@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A recorded extraction with a missing required field or an unreadable amount fails at once
+  instead of being retried for 30 minutes (KI-06).
+- Decision records, the commands guide and the documentation index match the current file names
+  and `make` targets.
+
 ### Changed
+
+- Python and web dependencies updated, including `pdfjs-dist` 6.5. `saxonche` stays on 13.0,
+  because 13.1 rejects file paths that contain spaces.
 
 - Relicensed under the MIT License.
 - Documentation rewritten for the public release: the README states what ships and lists the

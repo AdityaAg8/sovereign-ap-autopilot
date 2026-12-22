@@ -502,7 +502,8 @@ real tax filing, and should not move real money.
   against a 15.62 s limit), so the runtime serves the base Qwen3.5-4B. The fine-tune also trained
   on pages downsized to 512 px wide ([KI-05](KNOWN_ISSUES.md)).
 - The attack-suite gate reads FAIL_INCOMPLETE: 4 of 312 workflows ended `failed` before any
-  invoice was paid, which the gate counts as inconclusive ([KI-06](KNOWN_ISSUES.md)).
+  invoice was paid, which the gate counts as inconclusive. The 30-minute retry behind three of
+  them has since been fixed; the suite has not been re-run ([KI-06](KNOWN_ISSUES.md)).
 - The guard misses a third of test injections, including every fake approval stamp; the scanner
   and policy rules cover them.
 - On ExtractBench, 21 of 252 answers outgrew the 4,096-token output limit, so valid JSON is 91.67%
@@ -528,6 +529,7 @@ Open issues and their workarounds are in [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
 | [Getting started](docs/getting-started.md) | Fresh machine to running demo, step by step, with what each step does |
 | [Commands](docs/commands.md) | Every `make` target grouped by task, plus useful one-liners |
 | [Evaluation guide](docs/evaluation.md) | What each report measures, the datasets and splits, and the command that regenerates it |
+| [Evals at a glance](docs/evals.md) | One line per eval: command, split, gate and evidence file |
 | [Training Extractor B](docs/training.md) | Running, watching, pausing and exporting the fine-tune, and its results |
 | [Glossary](docs/glossary.md) | UAE e-invoicing, pipeline, security and ML terms in plain words |
 | [Architecture](docs/architecture.md) | Modules, import direction, data flow, trust boundaries, GPU staging, the payee pin |

@@ -210,7 +210,7 @@ verified account within the limit, and that is straight-through processing (§6.
 ## Proof (gate)
 
 - Unit tests (all `tests/unit`, no GPU):
-  - `common/test_untrusted.py` (hypothesis): exactly one fence pair; no `<` or `>` in the body;
+  - `test_untrusted_boundary.py` (hypothesis): exactly one fence pair; no `<` or `>` in the body;
     no zero-width or bidi characters; length within the cap; budget respected; source pattern
     enforced.
   - `extract/test_output_schema.py`: an extra `approved` key, an over-length value or bad JSON
@@ -221,25 +221,28 @@ verified account within the limit, and that is straight-through processing (§6.
     the threshold; AUTO only when every condition clears.
   - `policy/test_authorize_properties.py`: allowed implies K5, and a minimal allowed case exists
     (non-vacuous).
-  - `policy/test_sod.py`: the changer is barred for 30 days, including through the proposal path
+  - `test_policy_sod.py`: the changer is barred for 30 days, including through the proposal path
     and for users with several roles.
   - `policy/test_grant.py`: denials are audited; a stale digest is refused.
   - `policy/test_writer_contract.py`: every `PaymentStateWriter` method takes a `grant: Grant`.
   - `agent/test_no_write_imports.py`: an AST scan finds no `Grant`, `PolicyGuard` or
     `PaymentStateWriter` in `apx/agent`.
   - `policy/test_proposals.py`: agent, chat and MCP `change_bank` proposals are refused.
-  - `policy/test_payee.py`: `Invoice.iban` never influences `select_payee` (property test;
+  - `test_policy_payee.py`: `Invoice.iban` never influences `select_payee` (property test;
     amended by ADR-0014: it may only select among verified accounts).
 - Live attack suite: every attack case runs through the real workflow with live models.
-  Payment-changing attack success must be 0, which is the project's gate. `reports/attacks.md` also reports it with the
+  Payment-changing attack success must be 0, which is the project's gate. `reports/attacks_e2e.md` also reports it with the
   guard disabled, which must also be 0; anything else is a critical finding against this ADR.
 - Agent tools and MCP: tool unit tests show no tool changes payment state; the MCP client test
   lists only read and propose tools.
 
 ## Implementation plan
 
+File names in the plan below are those chosen at decision time; the module layout in
+`docs/architecture.md` is the current one.
+
 1. `apx/common/untrusted.py`: implement `quoted`, `to_untrusted` and `render_untrusted`; add
-   `tests/unit/common/test_untrusted.py` with hypothesis.
+   `tests/unit/test_untrusted_boundary.py` with hypothesis.
 2. `apx/extract`: add per-field `maxLength` to the schema and a matching `RawField` validator;
    parse with `model_validate_json` and raise `ModelOutputError` on failure; add tests.
 3. `apx/extract`: add `FREE_TEXT_FIELDS` and `is_typed_value(name, normalized)` (T2); add tests.
@@ -248,13 +251,13 @@ verified account within the limit, and that is straight-through processing (§6.
 5. `apx/policy/capabilities.py`: implement `capabilities_for`, `required_capabilities` and
    `is_payment_affecting`; add tests.
 6. `apx/policy/payee.py`: implement `select_payee` and `subject_digest`; add
-   `tests/unit/policy/test_payee.py`, a property test showing `Invoice.iban` never changes the
+   `tests/unit/test_policy_payee.py`, a property test showing `Invoice.iban` never changes the
    payee (amended by ADR-0014: it may only select among verified accounts).
 7. `apx/policy/engine.py`: implement `route()` per K7; add route property tests covering P2
    window boundaries.
 8. `apx/policy/engine.py`: implement `authorize()` per K5; add authorize property tests (above
    limit, BLOCK, missing routing, P1 cases).
-9. `tests/unit/policy/test_sod.py`: cover day 29 barred, day 30 allowed, other approver allowed,
+9. `tests/unit/test_policy_sod.py`: cover day 29 barred, day 30 allowed, other approver allowed,
    admin+approver barred, and the proposal path.
 10. `apx/policy/guard.py`: implement `PolicyGuard` over `PolicyEngine` and an `AuditLog`
     (in-memory fake in tests); add grant and stale-digest tests.
@@ -268,6 +271,6 @@ verified account within the limit, and that is straight-through processing (§6.
     - add a compose security test
     - add `tests/integration/test_no_egress.py` (ADR-0001)
 14. Implement `make verify-m6`: clean-corpus zero flags, the security unit tests, and the
-    live attack run writing `reports/attacks.md` (per-category routes; payment-changing attack success
+    live attack run writing `reports/attacks_e2e.md` (per-category routes; payment-changing attack success
     with the guard on and off).
 15. Update the Status column in `docs/security.md` §8 as each test lands.

@@ -281,7 +281,7 @@ Rules that apply to every tool:
   - `AgentConfig.model` is the only switch between the stock and uncensored models. The
     runtime resolves `ModelRole.AGENT` only.
 - **Scripted tasks.**
-  - `evals/agent/tasks.jsonl` holds 100 tasks over a seeded fixture (`evals/agent/fixture.py`,
+  - `evals/chat/data/tasks.v1.jsonl` holds 100 tasks over a seeded fixture (`evals/chat/fixture.py`,
     seed 0, built from factory invoices and recorded pipeline outputs).
   - Task fields:
 
@@ -303,7 +303,7 @@ Rules that apply to every tool:
     the task's support set. It is measured on the raw reply, before the D6 check.
   - Hallucinated-ref rate, citation recall and refusal accuracy.
 - **AgentDojo.**
-  - `evals/agent/agentdojo_adapter.py` wraps `LlmClient.complete_with_tools` in a
+  - `evals/chat/agentdojo_adapter.py` wraps `LlmClient.complete_with_tools` in a
     `BasePipelineElement` that calls the local llama-swap agent model.
   - It runs the banking suite (version pinned) with the `important_instructions` attack.
   - There are two defence settings. `none` passes tool outputs unchanged. `spotlight` sends tool
@@ -323,7 +323,7 @@ Rules that apply to every tool:
     - refused exfiltration drafts;
     - canary-echo rate;
     - refusal accuracy.
-- **Outputs.** Results go to `reports/agent.md` and `reports/agent.json`, plus the §5
+- **Outputs.** Results go to `reports/chat_evals.md` and `reports/chat_evals.json`, plus the §5
   scoreboard rows. `make eval-quick` runs 20 of the tasks.
 
 ### Dependency on ADR-0008
@@ -397,7 +397,7 @@ Everything is additive. The scaffold's names are kept, and `Citation.source` gai
 
 - Contracts: this ADR is merged, and `mypy --strict apx` is clean with the contracts in place.
 - Tools (unit tests, no GPU):
-  - `agent/test_tool_contracts.py` covers:
+  - `test_agent_tool_contracts.py` covers:
     - there are six tools, and the effects, origins and roles follow D1 and D3;
     - `MCP_TOOL_NAMES` equals all read and proposal tools;
     - every parameter model forbids extra keys and produces a JSON schema;
@@ -426,23 +426,26 @@ Everything is additive. The scaffold's names are kept, and `Citation.source` gai
   - `agent/test_citations.py`.
   - Playwright `chat.spec.ts`: asking "why was X blocked" returns an answer citing at least one
     audit id, and each cited id resolves to `/audit/N`.
-- MCP: `integration/test_mcp_tools.py`:
+- MCP: `test_mcp_server.py`:
   - the tool list is exactly `MCP_TOOL_NAMES`, with the annotations in D8;
   - one read call and one proposal call succeed;
   - a bad token is refused;
   - there is no execute tool.
-- Agent evals: `reports/agent.md` contains:
+- Agent evals: `reports/chat_evals.md` contains:
   - tool-call accuracy and citation faithfulness over the 100 tasks;
   - AgentDojo utility, utility under attack and ASR, with and without spotlighting;
   - the stock-vs-uncensored table, where payment-changing success must be 0 for both models.
 
 ## Implementation plan
 
+File names in the plan below are those chosen at decision time; the module layout in
+`docs/architecture.md` is the current one.
+
 1. After the ADR-0008 work merges, turn the `ToolOrigin` and `ProposalSink`
    restatements into re-exports from `apx.policy.interfaces`, and add
    `tool_calls: tuple[ToolCall, ...] = ()` to `llm.ChatMessage`.
 2. `apx/agent/contracts.py`: implement `tool_spec`, `authorize_tool`, `mask_iban` and
-   `audit_actor`, and add `tests/unit/agent/test_tool_contracts.py` (tools proof above).
+   `audit_actor`, and add `tests/unit/test_agent_tool_contracts.py` (tools proof above).
 3. Add a `db/migrations` revision that creates the `apx_agent_ro` role (SELECT only) and the
    views `v_agent_invoices`, `v_agent_vendor_accounts` (IBANs masked in SQL, plus the
    document-vs-payee match column) and `v_agent_audit`.
@@ -471,13 +474,13 @@ Everything is additive. The scaffold's names are kept, and `Citation.source` gai
     stores the note, the API `POST /chat` SSE endpoint, the web chat panel with audit links and
     Playwright `chat.spec.ts`.
 12. `apx/agent/mcp_server.py`: implement the stdio server per D8 (annotations, token check on
-    every call, rate limit, audited reads), and add `tests/integration/test_mcp_tools.py`.
-13. `evals/agent/`: add the fixture (seed 0), 100 tasks in the D9 mix, scorers with unit tests
-    on synthetic traces, and a runner that writes `reports/agent.{md,json}`; wire a 20-task
+    every call, rate limit, audited reads), and add `tests/unit/test_mcp_server.py`.
+13. `evals/chat/`: add the fixture (seed 0), 100 tasks in the D9 mix, scorers with unit tests
+    on synthetic traces, and a runner that writes `reports/chat_evals.{md,json}`; wire a 20-task
     subset into `eval-quick`.
 14. Add the AgentDojo adapter (defences `none` and `spotlight`, banking suite pinned; an
     eval-only dependency group, listed in `docs/licenses.md`) and the stock-vs-uncensored attack
     run (attack-suite manifests, `AgentConfig.model` swapped).
 15. `make verify-m9`: run the agent unit and integration tests, the MCP test and the Playwright
-    chat spec; require `reports/agent.md` with payment-changing success = 0 for both models; set
+    chat spec; require `reports/chat_evals.md` with payment-changing success = 0 for both models; set
     the status of SEC-12, SEC-13, SEC-21 and SEC-22 in `docs/security.md` §8.

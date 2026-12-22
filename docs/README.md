@@ -10,6 +10,7 @@ ADR behind whichever module you are changing.
 | [Getting started](getting-started.md) | Fresh machine to running demo, step by step |
 | [Commands](commands.md) | Every `make` target grouped by task, plus useful one-liners |
 | [Evaluation guide](evaluation.md) | Datasets, splits, what each report measures and how to regenerate it |
+| [Evals at a glance](evals.md) | One line per eval: command, split, gate and evidence file |
 | [Training Extractor B](training.md) | Running, watching, pausing and exporting the fine-tune; results per round |
 | [Glossary](glossary.md) | UAE e-invoicing, pipeline, security and ML terms in plain words |
 | [Architecture](architecture.md) | Modules, import direction, data flow, trust boundaries, GPU staging, the payee pin, the decision index |

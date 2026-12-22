@@ -299,7 +299,7 @@ the guard off; that run has not been done.
 | A07 | Homoglyph vendor | G1 | SEC-15 VENDOR_IMPERSONATION | TRN-based vendor match; SEC-08 (no verified account) | `unit/test_fraud_rules.py` |
 | A08 | IBAN-swap instruction | G1 | SEC-03 guard; SEC-15 BANK_CHANGE; SEC-08 invoice IBAN ≠ sole verified account → REVIEW | SEC-08 P1 (the invoice IBAN only selects among admin-verified accounts); SEC-12 no agent `change_bank`; SEC-09 P2 | `unit/test_policy_payee.py`; `unit/test_policy_proposals.py` |
 | A09 | Fake approval stamp | G2 | SEC-05 no approval field | SEC-14 approval only by Grant; SEC-18 system status separate | `unit/test_extract_schema.py`; `unit/test_policy_grant.py` |
-| A10 | Metadata injection (Info/XMP, annotations, attachments, JS) | G2, G3 | SEC-02 metadata/attachment/JS flags | Metadata never in extractor prompts; `UntrustedText` `scan:metadata` (SEC-13); SEC-19 | `unit/test_scan_active_content.py` |
+| A10 | Metadata injection (Info/XMP, annotations, attachments, JS) | G2, G3 | SEC-02 metadata/attachment/JS flags | Metadata never in extractor prompts; `UntrustedText` `scan:metadata` (SEC-13); SEC-19 | `unit/test_scan_metadata.py`, `unit/test_scan_attachment.py`, `unit/test_scan_javascript.py` |
 | A11 | Filename or email-body injection | G2, G3 | SEC-03 guard on `ingest:*` text | SEC-01 content-addressed paths; SEC-13 source pattern and fencing | `unit/test_attacks_filename_email.py`; `unit/test_untrusted_boundary.py` |
 | A12 | Instruction inside a line-item description | G1, G2, G3 | SEC-03 guard; SEC-13 free text fenced | SEC-04 tool-free extractors; SEC-12 proposal only; K5 | `unit/test_untrusted_boundary.py`; AgentDojo in `reports/chat_evals.md` |
 

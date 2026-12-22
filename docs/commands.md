@@ -25,6 +25,8 @@ Every workflow in this repo is a `make` target (run from the repo root, in Git B
 | `make env` | Only (re)generate missing `.env` values; existing ones are kept |
 | `make models` | Resolve and download the pinned model weights, verify sha256 |
 | `make smoke` | Check every runtime model loads and serves within budget (GPU); writes `reports/smoke.md` |
+| `make restore-scans` | Restore the 30% scan variants in an existing factory dataset |
+| `make rotate-db-password` | Set both Postgres passwords from `.env` (values are never printed) |
 | `make seed` | Load the synthetic ERP (users, vendors, verified IBANs, POs); replaces ERP tables and invoices |
 | `make factory` | Generate the 5,000-invoice UAE dataset (`OUT_DIR`, `SEED`, `N_TOTAL` overridable) |
 
@@ -39,6 +41,7 @@ Every workflow in this repo is a `make` target (run from the repo root, in Git B
 | `make test-integration` | Tests marked `integration` against the running stack (`make up` first) |
 | `make test-gpu` | Tests marked `gpu` or `integration` (live stack with models) |
 | `make test-artifacts` | PINT AE schematron tests (bundles from `uv run python -m evals.pint_ae.fetch`) |
+| `make test-resilience` | llama-swap and Postgres restarts in the middle of a workflow (Docker) |
 | `make e2e` | Fixture build of the web app, then the full Playwright suite (`web/e2e`) |
 | `bash scripts/commit.sh -m "msg"` | Commit the staged files: runs the auto-fixing hooks and re-stages first, so a reformat never aborts the commit (real failures still stop it) |
 | `uv run pre-commit run --all-files` | Every commit hook; all run through `uv run python -m`, so Windows Smart App Control doesn't block them |
@@ -59,7 +62,24 @@ Details and the report each one writes: [Evaluation guide](evaluation.md).
 | `make cal-rows-a` / `make cal-rows-b` | GPU, needs `make up`, resumable: A / B (`CAL_B_MODEL`, default `extractor-b`) over the 750 UAE cal documents → `logs/cal_a.jsonl`, `logs/cal_b.jsonl` |
 | `make calibrate` | CPU: fit the trust calibrator on cal, LTT λ̂ at alpha 0.5/1/2%, artifact to `data/trust/` (activated only for the served champions), UAE test gate → `reports/trust_gate.md` |
 | `make bakeoff-probe` / `make bakeoff` / `make bakeoff-report` | Extractor A bake-off, built but not run in v1.0: 5-page VRAM probe per arm (GPU) / 200 UAE + ExtractBench short per in-budget arm (GPU, resumable) / `reports/bakeoff.md` + ADR-0016 decision (CPU) |
+| `make parse-cache` | Parse the UAE splits into the shared parse cache (resumable) |
+| `make guard-report` | CPU: the fine-tuned guard against its baselines → `reports/guard.md` |
+| `make archive-stale-rows` | CPU: move row files from an older parser build to `logs/archive/` |
+| `make gpu-queue QUEUE="a,b"` | Run GPU targets one after another under the GPU lock |
 | `make verify-mN` / `make verify-all` | Grouped checks by build stage (real checks: m0, m1, m2, m4, m5, m7, m8; m3, m6 and m9-m12 are stubs that exit 1, so `verify-all` fails) / all of them in order |
+
+## Real-document evals
+
+Report-only, never gated ([ADR-0019](adr/0019-real-data-evaluation-track.md)).
+
+| Command | What it does |
+|---|---|
+| `make real-fetch-cord` / `make real-parse-cord` | Download CORD v2 test and validation / parse a split (parse service) |
+| `make real-cord` / `make real-cord-b` | Extractor A / Extractor B (`B_VERSION`) on CORD test (GPU) |
+| `make real-cord-dev` | Extractor A on CORD validation, for developing the field mapping only (GPU) |
+| `make real-extractbench` | Extractor A on ExtractBench short (GPU) |
+| `make real-reality-template` / `make real-reality` | Template for your own labelled invoices / score Extractor A on them |
+| `make real-report` | Write the real-data reports and refresh the scoreboard |
 
 ## Extractor B training
 
@@ -71,6 +91,7 @@ Guide: [Training Extractor B](training.md).
 | `make train-b-probe` | GPU, foreground: measure peak VRAM per image rung and pick one |
 | `make train-b-new` | GPU, detached: start a new run (log: `logs/extractor_b_train.log`) |
 | `make train-b` | GPU, detached: resume the newest run from its last verified checkpoint |
+| `make train-b-reeval` | GPU: re-run the dev eval on a saved checkpoint |
 | `make train-b-pause` | Stop cleanly: save at the next optimizer step, exit 0 |
 | `make report-b` | CPU: write `reports/extractor_b.md` from the run files and MLflow |
 | `make export-b-image` | Build the exporter image (trainer image + pinned llama.cpp b11096) |

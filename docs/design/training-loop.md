@@ -204,5 +204,5 @@ base variables explicitly. `ml.extractor_b.train.resolve_base` never guesses a p
 | `tests/unit/ml/test_fingerprint.py` | CI | each comparable field changes the hash; `git_sha` does not affect `comparable()` |
 | `tests/unit/ml/test_gpu_preflight.py` | CI | fake `nvidia-smi` output: busy → `GpuBusyError`; held lock → `GpuBusyError`; stale-lock reclaim by flock is in `test_gpu_lock_stale.py` (ADR-0011 amendment 4) |
 | `tests/trainer/test_resume_equivalence.py` | trainer image, CPU | tiny random causal LM (from config, no download) with LoRA via peft and `GuardedSFTTrainer`: 12 steps straight vs 6 + SIGTERM + resume 6 → equal adapter tensors, optimizer state and loss sequence; `torch.use_deterministic_algorithms(True)` |
-| `tests/trainer/test_nan_skip.py` | trainer image, CPU | a planted NaN batch is skipped and logged to `spikes.jsonl`; weights stay finite |
+| `tests/unit/ml/test_loop.py` | host, CPU | a planted NaN batch is skipped and logged to `spikes.jsonl`; weights stay finite |
 | `tests/trainer/test_private_api_pins.py` | trainer image | the overridden private Trainer methods exist with the expected signatures |

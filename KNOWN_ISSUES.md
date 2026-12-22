@@ -11,7 +11,7 @@ incomplete.
 | KI-03 | Low | 2026-10-04, v1.0 scope ([ADR-0020](docs/adr/0020-v1-scope-and-deferred-items.md)) | Deferred features and evals not run |
 | KI-04 | Low | 2026-09-29 to 2026-10-04, internal security review | Accepted, each fails closed |
 | KI-05 | Medium | 2026-10-04, Extractor B round R1b | Open: B trains at 512 px wide, serves full size; fix next round |
-| KI-06 | Low | 2026-10-05, attack-suite run | Open: an extraction missing required fields is retried for the 30-min outage window |
+| KI-06 | Low | 2026-10-05, attack-suite run | Fixed 2026-12-22; the attack suite has not been re-run since |
 | KI-07 | Low | 2026-10-05, ExtractBench run | Open: answers longer than the 4,096-token output limit are cut off (21 of 252 ExtractBench documents) |
 | KI-08 | Medium | 2026-10-05, v1.0 results | Open: no calibrated trust gate is active in the worker, so every invoice goes to review |
 | KI-09 | Low | 2026-10-05, v1.0 results | Open: the fraud gate was measured on an offline engine the worker does not fully run |
@@ -25,7 +25,8 @@ Two files over 1 MB are committed and remain in history:
 | `web/public/pdfjs/pdf.worker.min.mjs` | 1.27 MB | The pdf.js worker is served from the app origin, so the CSP can keep `worker-src 'self'` and the UI loads nothing from a CDN (runtime makes no outbound calls). |
 | `evals/splits.json` | 1.18 MB | The fixed sha256 train/dev/cal/test splits (ADR-0005). The leakage test and every eval depend on this exact file, and the app image refuses to start without it. |
 
-Impact: clones are about 2.5 MB larger than they need to be. No secret or personal data is
+Impact: clones are about 2.5 MB larger than they need to be, and each
+`pdfjs-dist` update adds another copy of the worker. No secret or personal data is
 involved.
 
 Why it stays: removing the blobs needs a history rewrite and a force-push, and I chose not to
@@ -148,25 +149,18 @@ What the reconciler still does not cover:
 - Fix (next round): pass `resize="max"` (no resize; pages are already at the serving size),
   re-run the probe against the ADR-0009 image ladder, and retrain with an ADR-0019 amendment.
 
-## KI-06: an extraction missing required fields is retried for 30 minutes (found 2026-10-05)
+## KI-06: an unusable extraction was retried for 30 minutes (fixed 2026-12-22)
 
-- What: `build_invoice` raises `ModelOutputError("required invoice fields missing: ...")`
-  when the extraction has no subtotal, VAT total or total (`apx/workflows/components.py`).
-  `ModelOutputError` is deliberately retryable (`apx/workflows/workflow.py`,
-  `NON_RETRYABLE_ERRORS`: "sampling may differ"), so the activity re-runs extraction for the
-  whole `OUTAGE_WINDOW` (36 attempts, about 30 minutes) before `mark_failed` records the failure
-  on `ingested_documents`. Extraction is greedy, so the same page yields the same miss.
+- What: `build_invoice` raised the retryable `ModelOutputError` when a recorded extraction had no
+  required field or an unreadable amount, so Temporal retried it for the whole `OUTAGE_WINDOW`
+  (36 attempts, about 30 minutes). Every retry read the same extraction.
 - Seen: in the 2026-10-05 attack-suite run, three attack cases (A03-002, A03-010, A10-012;
   `reports/attacks_e2e.md`) and one clean factory invoice in an earlier baseline pass. Each
-  failed closed: no invoice row, no payment, a durable failure record, and the API shows it as
-  failed. They are three of the four inconclusive cases that keep the attack-suite gate at
-  FAIL_INCOMPLETE, since the gate counts any failed workflow as inconclusive.
-- Impact: about 30 minutes of GPU time per such document, which delays the queue behind it.
-  No correctness or safety impact.
-- Fix: raise a distinct, non-retryable subclass for the missing-fields case (keep schema and
-  JSON failures retryable), list it under `build_invoice` in `NON_RETRYABLE_ERRORS`, and test
-  that it fails at once. Unscheduled for v1.0: it changes the defense fingerprint the attack
-  suite was measured on.
+  failed closed: no invoice row, no payment, and a durable failure record. They are three of the
+  four inconclusive cases that keep the attack-suite gate at FAIL_INCOMPLETE, since the gate
+  counts any failed workflow as inconclusive.
+- Fix: it now raises `UnusableExtractionError`, which is listed for `build_invoice` in
+  `NON_RETRYABLE_ERRORS` and fails at once. The published attack-suite figures predate the fix.
 
 ## KI-07: long table answers outgrow the output limit (found 2026-10-05)
 

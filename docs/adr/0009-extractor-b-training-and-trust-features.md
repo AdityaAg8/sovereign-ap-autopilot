@@ -324,7 +324,7 @@ guarded by validation (VAT math, subtotal = Σ lines, 3-way match), which is a d
    audit chain. Recalibrate when a champion, the llama-server build, the parser version or the
    factory splits change.
 6. **Reliability.** 15 equal-mass bins, never splitting a tie group, with ECE = Σ n_b/N ·
-   |acc_b − conf_b|. Reported on LTT and on UAE test in `reports/trust.md` as a markdown table
+   |acc_b − conf_b|. Reported on LTT and on UAE test in `reports/trust_gate.md` as a markdown table
    plus a Mermaid `xychart-beta` (reports stay md/json).
 
 #### 5.A Amendment (2026-09-25): the cal job, the persisted artifact and the runtime gate
@@ -392,7 +392,7 @@ multiplicity cost for its size. On LTT, excluding hard rejects, for each j in or
 λ̂ is the last λ that passed, or None, in which case nothing is accepted. At runtime a field is
 accepted iff ¬H1 ∧ ¬H2 ∧ p ≥ λ̂. The calibrator is shared across α ∈ {0.005, 0.01, 0.02},
 δ = 0.05; α = 0.01 is the gated runtime value. The full step table goes to MLflow and the audit
-chain. `reports/trust.md` shows the test error curve and the field-accept and all-fields-accepted
+chain. `reports/trust_gate.md` shows the test error curve and the field-accept and all-fields-accepted
 rates per α, plus scoreboard rows.
 
 #### 6.A Amendment (2026-09-22): the label-free testable grid, `LTT_MIN_ACCEPTED = 1500`
@@ -560,7 +560,7 @@ part of the ADR-0004 method; it was a self-imposed engineering budget for `make 
 
 ### 8. Exchangeability caveats and the α-violation protocol
 
-Caveats, stated in `reports/trust.md`:
+Caveats, stated in `reports/trust_gate.md`:
 
 - The binomial test treats fields as independent. Fields cluster by document and template, so
   the report includes the ANOVA ICC of errors among accepted LTT fields by document and the
@@ -621,7 +621,7 @@ If UAE test error > α at α = 1%, debug in this order:
 
 1. `apx/trust/features.py` + `labels.py`: the comparator, `is_correct`, `agreement`,
    `format_valid`, `ocr_support`, `arbiter_vote`, `hard_reject`, `encode_features`, and the
-   FieldFeatures `arbiter_vote` consistency validator. Tests in `tests/unit/trust/test_features.py`.
+   FieldFeatures `arbiter_vote` consistency validator. Tests in `tests/unit/test_trust_features.py`.
 2. `apx/extract`: the final-value rule (§3.4), the arbiter prompt builder and schema (§3.2-3.3),
    and the shared page-resize function (§1.2). Prompt tests: no tools, no A/B identity, caps,
    deterministic order.
@@ -629,7 +629,7 @@ If UAE test error > α at α = 1%, debug in this order:
    fallback rule, and the version hash. Tests: single-class error, fallback trigger, determinism.
 4. `apx/trust/ltt.py`: `default_grid`, `learn_then_test` (skipped prefix, stop at first failure),
    and the `TrustGate` implementation. Unit tests from §7.
-5. `apx/trust/simulation.py` + `tests/unit/trust/test_ltt_simulation.py`: the §7 generator and
+5. `apx/trust/simulation.py` + `tests/test_ltt_simulation.py`: the §7 generator and
    pass criterion. `apx/trust/reliability.py` + tests. Add scikit-learn and scipy to runtime
    dependencies under the existing pins.
 6. `infra/docker/trainer/Dockerfile`, the Compose `trainer` service, the no-egress test entry,
@@ -645,7 +645,7 @@ If UAE test error > α at α = 1%, debug in this order:
 11. `ml/teacher/decide.py`: T1-T4 and the addendum text; round 2 only on a go.
 12. `apx/trust` cal job + `evals` test job (detached GPU): cache `ExtractionResult` for cal and
     test in `data/trust/`, then write `reports/arbiter.md`.
-13. Fit on FIT, run LTT at α ∈ {0.5, 1, 2}%, write `reports/trust.md` (reliability, ECE, curves,
+13. Fit on FIT, run LTT at α ∈ {0.5, 1, 2}%, write `reports/trust_gate.md` (reliability, ECE, curves,
     ICC and DEFF) and the scoreboard rows.
 14. Makefile `verify-m7`: the simulation test, the trust unit tests, and report presence with
     the gate values.
