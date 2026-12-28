@@ -577,3 +577,31 @@ ModernBERT (Answer.AI), served through llama.cpp and llama-swap. Evaluation uses
 ExtractBench, CORD v2 (NAVER Clova, CC BY 4.0) and AgentDojo, and e-invoices are validated against
 the OpenPeppol PINT AE 1.0.4 schematron, used unmodified. Licenses for every model and dataset,
 including those used only offline, are in [`docs/licenses.md`](docs/licenses.md).
+
+## macOS
+
+Tested on Windows only so far; not yet run on a Mac.
+
+**Needs:** Apple Silicon Mac, [Homebrew](https://brew.sh) and the command line tools (`xcode-select --install`). `make setup` installs uv, node@24, make, docker-desktop.
+
+```bash
+make setup      # once
+make dev        # review UI on built-in fixtures, http://localhost:3001/
+make lint typecheck test
+```
+
+**Launchers.** Double-click **`Open Sovereign AP.command`** and **`Stop Sovereign AP.command`**.
+
+**Keys.** In Terminal: `Ctrl+C` stops a running server, `Cmd+T` new tab, `Cmd+K` clear, `Cmd+W` close. In the browser: `Cmd+R` reload.
+
+**What runs on a Mac.** The review UI on fixtures, linting, type checks and tests. The full pipeline (`make up`, model serving, training, the GPU evaluations) needs an NVIDIA GPU: Docker on macOS cannot use the Apple GPU.
+
+**Environment variables:** `make setup` writes `.env` with generated secrets; names are in `.env.example`.
+
+**Troubleshooting.**
+
+- "Cannot be opened" on a `.command` file (a downloaded ZIP, not a git clone): System Settings, Privacy & Security, Open Anyway.
+- `command not found` for node or python: use the `make` targets; they set the path to the Homebrew versions.
+- `make up` fails on a GPU service: expected on a Mac, use `make dev`.
+
+**Both systems.** Every change must work on Windows and macOS: use LF line endings (CRLF only for `.bat`), match file name case exactly, build paths with the language's path helpers, never hardcode drive or home paths, and give every launcher or shell script a partner for the other system.

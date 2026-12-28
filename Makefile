@@ -6,6 +6,12 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
+ifneq ($(OS),Windows_NT)
+# macOS: find Homebrew tools. The make that ships with macOS (3.81) ignores .SHELLFLAGS;
+# use `gmake` for the same strictness as CI.
+export PATH := /opt/homebrew/opt/node@24/bin:/opt/homebrew/bin:$(PATH)
+endif
+
 WEB_DIR := web
 # Host Python on Windows defaults stdout to cp1252, so reports that print "≥" or Arabic crash;
 # UTF-8 mode makes every `uv run python` target print the same bytes it writes to reports/.
@@ -14,7 +20,7 @@ export PYTHONUTF8 := 1
 # root next to `.env.example`; pass it explicitly whenever it exists.
 COMPOSE = docker compose $(if $(wildcard .env),--env-file ../.env,)
 
-.PHONY: help bootstrap env build up down models smoke gpu-free lint fmt typecheck test test-gpu \
+.PHONY: help setup dev bootstrap env build up down models smoke gpu-free lint fmt typecheck test test-gpu \
         status open dashboard preview web-stop \
         seed e2e-pipeline factory restore-scans e2e eval eval-quick eval-chat eval-chat-dry eval-attacks retrain demo fresh-clone \
         train-b-data train-b-probe train-b train-b-new train-b-pause test-trainer \
@@ -61,6 +67,15 @@ preview:
 
 web-stop:
 	@uv run python scripts/devx.py web-stop
+
+setup: ## first-time setup on macOS or Windows
+ifeq ($(shell uname -s),Darwin)
+	bash scripts/setup-mac.sh
+else
+	$(MAKE) bootstrap
+endif
+
+dev: preview ## run the review UI on built-in fixtures (no GPU needed)
 
 bootstrap:
 	@echo "==> .env (generated secrets; existing values kept)"
