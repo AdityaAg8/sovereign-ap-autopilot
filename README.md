@@ -603,5 +603,6 @@ make lint typecheck test
 - "Cannot be opened" on a `.command` file (a downloaded ZIP, not a git clone): System Settings, Privacy & Security, Open Anyway.
 - `command not found` for node or python: use the `make` targets; they set the path to the Homebrew versions.
 - `make up` fails on a GPU service: expected on a Mac, use `make dev`.
+- `make status` shows MLflow "up" with nothing running: macOS AirPlay Receiver also uses port 5000. Turn it off in System Settings, General, AirDrop & Handoff if you need that port.
 
 **Both systems.** Every change must work on Windows and macOS: use LF line endings (CRLF only for `.bat`), match file name case exactly, build paths with the language's path helpers, never hardcode drive or home paths, and give every launcher or shell script a partner for the other system.

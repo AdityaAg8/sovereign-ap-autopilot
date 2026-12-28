@@ -253,6 +253,16 @@ def test_is_web_server_requires_node_next_and_repo_path(tmp_path: Path) -> None:
     assert not devx.is_web_server("node", f"node {web}/server.js", web)
 
 
+def test_is_web_server_matches_retitled_next_server_by_cwd(tmp_path: Path) -> None:
+    web = tmp_path / "web"
+    title = "(v15 next-server (v15.5.29)"
+    assert devx.is_web_server("next-server", title, web, cwd=str(web))
+    assert not devx.is_web_server("next-server", title, web, cwd="/other/web")
+    assert not devx.is_web_server("next-server", title, web)
+    assert devx.process_cwd(7, fake(f"p7\nfcwd\nn{web}\n")) == str(web)
+    assert devx.process_cwd(7, missing) == ""
+
+
 def test_process_info_posix_ps() -> None:
     info = devx.process_info(7, fake("node node /r/web/node_modules/.bin/next dev\n"), False)
     assert info == ("node", "node /r/web/node_modules/.bin/next dev")

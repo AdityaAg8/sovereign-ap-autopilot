@@ -375,7 +375,7 @@ def process_info(pid: int, run: Runner, windows: bool) -> tuple[str, str] | None
         if not lines:
             return None
         return lines[0], (lines[1] if len(lines) > 1 else "")
-    proc = run(["ps", "-o", "comm=,args=", "-p", str(pid)])
+    proc = run(["ps", "-ww", "-o", "comm=,args=", "-p", str(pid)])
     if proc is None or proc.returncode != 0 or not proc.stdout.strip():
         return None
     image, _, args = proc.stdout.strip().partition(" ")
@@ -386,10 +386,24 @@ def _norm(path: str) -> str:
     return path.replace("\\", "/").lower()
 
 
-def is_web_server(image: str, cmdline: str, web_dir: Path = WEB_DIR) -> bool:
-    """Only this repo's Next.js server: a node process whose command line runs `next` from web/."""
+def process_cwd(pid: int, run: Runner) -> str:
+    """Working directory of `pid` (macOS and Linux), or "" if it cannot be looked up."""
+    proc = run(["lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"])
+    if proc is None:
+        return ""
+    return next((ln[1:] for ln in proc.stdout.splitlines() if ln.startswith("n")), "")
+
+
+def is_web_server(image: str, cmdline: str, web_dir: Path = WEB_DIR, cwd: str = "") -> bool:
+    """Only this repo's Next.js server: a node process whose command line runs `next` from web/.
+
+    On macOS and Linux Next.js retitles the listening process to `next-server (vX)`, which hides
+    the path, so that one is matched by its working directory instead.
+    """
     base = _norm(image).rsplit("/", 1)[-1]
     cmd = _norm(cmdline)
+    if "next-server" in f"{base} {cmd}":
+        return _norm(cwd) == _norm(str(web_dir))
     return base in ("node", "node.exe") and "next" in cmd and _norm(str(web_dir)) in cmd
 
 
@@ -409,7 +423,8 @@ def cmd_web_stop(
     for pid in sorted(pids):
         info = process_info(pid, run, windows)
         image = info[0] if info else "unknown"
-        if info is None or not is_web_server(*info, web_dir=web_dir):
+        cwd = "" if windows else process_cwd(pid, run)
+        if info is None or not is_web_server(*info, web_dir=web_dir, cwd=cwd):
             print(f"pid {pid} ({image}) is not the web server; skipping", file=sys.stderr)
             status = 1
             continue

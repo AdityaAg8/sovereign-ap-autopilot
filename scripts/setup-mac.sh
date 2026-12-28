@@ -13,7 +13,7 @@ eval "$("$BREW" shellenv)"
 for formula in uv node@24 make; do
   "$BREW" list --versions "$formula" >/dev/null 2>&1 || "$BREW" install "$formula"
 done
-"$BREW" list --cask --versions docker-desktop >/dev/null 2>&1 || "$BREW" install --cask docker-desktop
+[ -d /Applications/Docker.app ] || "$BREW" list --cask --versions docker-desktop >/dev/null 2>&1 || "$BREW" install --cask docker-desktop
 export PATH="/opt/homebrew/opt/node@24/bin:/opt/homebrew/bin:$PATH"
 
 npm install --global pnpm@9.15.9
